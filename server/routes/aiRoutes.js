@@ -21,6 +21,7 @@ router.post('/summarize', async (req, res) => {
         ],
         max_tokens: 120,
         temperature: 0.5,
+        reasoning_effort: 'low',
       },
       {
         headers: {
@@ -56,6 +57,7 @@ router.post('/chat', async (req, res) => {
         messages,
         max_tokens: 300,
         temperature: 0.7,
+        reasoning_effort: 'low',
       },
       {
         headers: {
