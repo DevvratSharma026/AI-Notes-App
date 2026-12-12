@@ -1,9 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  FiMail,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+  FiArrowRight,
+  FiAlertCircle,
+  FiLoader,
+  FiCommand
+} from 'react-icons/fi';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -21,114 +32,152 @@ const Login = () => {
       });
       const data = await res.json();
       if (data.success) {
-        // Store token in localStorage as fallback
         localStorage.setItem('token', data.token);
         navigate('/');
       } else {
         setError(data.message || 'Login failed');
       }
     } catch (err) {
-      setError('Network error');
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center p-4">
-      <form 
-        onSubmit={handleSubmit}
-        className="bg-gray-800/50 backdrop-blur-lg rounded-2xl p-8 w-full max-w-md border border-gray-700/50 shadow-2xl transition-all hover:shadow-blue-500/10 hover:border-blue-400/30"
-      >
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 mb-2">
+    <div className="min-h-[calc(100vh-5rem)] w-full flex items-center justify-center px-4 sm:px-6 py-10 saas-fade-in">
+      <div className="w-full max-w-md">
+        {/* Brand Header */}
+        <div className="text-center mb-7">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 mb-4 hover:bg-indigo-500/20 transition-colors"
+          >
+            <FiCommand className="w-5 h-5" />
+          </Link>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
             Welcome back
-          </h2>
-          <p className="text-gray-400">Sign in to your account</p>
+          </h1>
+          <p className="text-sm text-zinc-400 mt-1.5">
+            Sign in to access your workspace notes and snippets
+          </p>
         </div>
-  
-        {error && (
-          <div className="mb-6 p-3 bg-red-900/30 border border-red-700/50 rounded-lg text-red-300 text-sm flex items-center justify-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            {error}
-          </div>
-        )}
-  
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300/80">Email address</label>
+
+        {/* Main Auth Card */}
+        <form
+          onSubmit={handleSubmit}
+          className="saas-card rounded-2xl p-6 sm:p-8 space-y-5"
+        >
+          {/* Error Alert */}
+          {error && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-sm flex items-start gap-2.5 saas-fade-in"
+            >
+              <FiAlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Email Field */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-email"
+              className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+            >
+              Email address
+            </label>
             <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <FiMail className="w-4 h-4 text-zinc-500" />
+              </div>
               <input
+                id="login-email"
                 type="email"
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
+                autoComplete="email"
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 required
+                disabled={loading}
+                className="w-full pl-10 pr-4 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
               />
-              <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-                </svg>
-              </div>
             </div>
           </div>
-  
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300/80">Password</label>
+
+          {/* Password Field */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+            >
+              Password
+            </label>
             <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <FiLock className="w-4 h-4 text-zinc-500" />
+              </div>
               <input
-                type="password"
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-400 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all mb-8"
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
-                onChange={e => setPassword(e.target.value)}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
+                disabled={loading}
+                className="w-full pl-10 pr-10 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
               />
-              <div className="absolute top-1/3 right-3 -translate-y-1/2 flex items-center pointer-events-none">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-                </svg>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+              >
+                {showPassword ? (
+                  <FiEyeOff className="w-4 h-4" />
+                ) : (
+                  <FiEye className="w-4 h-4" />
+                )}
+              </button>
             </div>
           </div>
-        </div>
-  
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-medium rounded-lg transition-all duration-300 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-blue-500/50 flex items-center justify-center gap-2"
-        >
-          {loading ? (
-            <>
-              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Signing in...
-            </>
-          ) : (
-            <>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-              </svg>
-              Log in
-            </>
-          )}
-        </button>
-  
-        <div className="mt-6 text-center text-sm text-gray-400">
+
+          {/* Submit CTA */}
+          <div className="pt-1">
+            <button
+              type="submit"
+              disabled={loading}
+              className="group w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium text-white bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 active:translate-y-[1px] shadow-[0_1px_2px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] hover:shadow-[0_4px_16px_rgba(99,102,241,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] ring-1 ring-inset ring-indigo-400/30 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+            >
+              {loading ? (
+                <>
+                  <FiLoader className="w-4 h-4 animate-spin" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign in</span>
+                  <FiArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+
+        {/* Footer Switch Link */}
+        <p className="mt-6 text-center text-sm text-zinc-400">
           Don't have an account?{' '}
-          <a href="/signup" className="text-blue-400 hover:text-blue-300 transition-colors font-medium">
-            Sign up
-          </a>
-        </div>
-      </form>
+          <Link
+            to="/signup"
+            className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+          >
+            Create an account
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
 
-export default Login; 
+export default Login;

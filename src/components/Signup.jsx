@@ -1,5 +1,19 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  FiUser,
+  FiMail,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+  FiArrowRight,
+  FiArrowLeft,
+  FiAlertCircle,
+  FiCheckCircle,
+  FiLoader,
+  FiCommand,
+  FiShield
+} from 'react-icons/fi';
 
 const Signup = () => {
   const [firstName, setFirstName] = useState('');
@@ -7,6 +21,8 @@ const Signup = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -20,12 +36,13 @@ const Signup = () => {
     setLoading(true);
     setError('');
     setSuccess('');
-    // Compare password and confirmPassword
+
     if (password !== confirmPassword) {
       setError('Password and Confirm Password do not match');
       setLoading(false);
       return;
     }
+
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/v1/auth/sendOTP`, {
         method: 'POST',
@@ -36,12 +53,12 @@ const Signup = () => {
       if (data.success) {
         setOtpSent(true);
         setSignupInfo({ firstName, lastName, email, password, confirmPassword });
-        setSuccess('OTP sent to your email. Please enter it below.');
+        setSuccess(`Verification code sent to ${email}`);
       } else {
         setError(data.message || 'Failed to send OTP');
       }
     } catch (err) {
-      setError('Network error');
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -52,6 +69,7 @@ const Signup = () => {
     setLoading(true);
     setError('');
     setSuccess('');
+
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/v1/auth/signup`, {
         method: 'POST',
@@ -60,7 +78,7 @@ const Signup = () => {
       });
       const data = await res.json();
       if (data.success) {
-        setSuccess('Signup successful! Redirecting to login...');
+        setSuccess('Account created! Redirecting to sign in...');
         setTimeout(() => {
           navigate('/login');
         }, 1500);
@@ -68,176 +86,317 @@ const Signup = () => {
         setError(data.message || 'Signup failed');
       }
     } catch (err) {
-      setError('Network error');
+      setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleEditDetails = () => {
+    setOtpSent(false);
+    setOtp('');
+    setError('');
+    setSuccess('');
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center p-4">
-      <form 
-        onSubmit={otpSent ? handleValidateOtp : handleSendOtp}
-        className="bg-gray-800/60 backdrop-blur-md rounded-2xl p-8 w-full max-w-md border border-gray-700/50 shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
-      >
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 mb-2">
-            Create Account
-          </h2>
-          <p className="text-gray-400">Join us today</p>
+    <div className="min-h-[calc(100vh-5rem)] w-full flex items-center justify-center px-4 sm:px-6 py-10 saas-fade-in">
+      <div className="w-full max-w-md">
+        {/* Brand Header */}
+        <div className="text-center mb-7">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 mb-4 hover:bg-indigo-500/20 transition-colors"
+          >
+            <FiCommand className="w-5 h-5" />
+          </Link>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+            {otpSent ? 'Verify your email' : 'Create your account'}
+          </h1>
+          <p className="text-sm text-zinc-400 mt-1.5">
+            {otpSent
+              ? 'Enter the one-time verification code sent to your inbox'
+              : 'Start organizing your notes and code snippets in seconds'}
+          </p>
         </div>
-  
-        {error && (
-          <div className="mb-6 p-3 bg-red-900/30 border border-red-700/50 rounded-lg text-red-300 text-sm flex items-center justify-center gap-2 animate-fade-in">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            {error}
+
+        {/* Main Auth Card */}
+        <form
+          onSubmit={otpSent ? handleValidateOtp : handleSendOtp}
+          className="saas-card rounded-2xl p-6 sm:p-8 space-y-5"
+        >
+          {/* Subtle 2-Step Progress Indicator */}
+          <div className="flex items-center gap-2 pb-1">
+            <div className="h-1 flex-1 rounded-full bg-indigo-500" />
+            <div
+              className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+                otpSent ? 'bg-indigo-500' : 'bg-zinc-800'
+              }`}
+            />
           </div>
-        )}
-  
-        {success && (
-          <div className="mb-6 p-3 bg-green-900/30 border border-green-700/50 rounded-lg text-green-300 text-sm flex items-center justify-center gap-2 animate-fade-in">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            {success}
-          </div>
-        )}
-  
-        {!otpSent ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300/80">First Name</label>
-                <input
-                  type="text"
-                  className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
-                  value={firstName}
-                  onChange={e => setFirstName(e.target.value)}
-                  placeholder="John"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300/80">Last Name</label>
-                <input
-                  type="text"
-                  className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
-                  value={lastName}
-                  onChange={e => setLastName(e.target.value)}
-                  placeholder="Doe"
-                  required
-                />
-              </div>
+
+          {/* Error Alert */}
+          {error && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-sm flex items-start gap-2.5 saas-fade-in"
+            >
+              <FiAlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
-  
-            <div className="space-y-4 mb-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300/80">Email</label>
-                <div className="relative">
-                  <input
-                    type="email"
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    required
-                  />
-                  <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-                      <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-                    </svg>
+          )}
+
+          {/* Success Alert */}
+          {success && (
+            <div
+              role="status"
+              className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-sm flex items-start gap-2.5 saas-fade-in"
+            >
+              <FiCheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{success}</span>
+            </div>
+          )}
+
+          {!otpSent ? (
+            <>
+              {/* First & Last Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="signup-first-name"
+                    className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+                  >
+                    First Name
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <FiUser className="w-4 h-4 text-zinc-500" />
+                    </div>
+                    <input
+                      id="signup-first-name"
+                      type="text"
+                      autoComplete="given-name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="John"
+                      required
+                      disabled={loading}
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
+                    />
                   </div>
                 </div>
-              </div>
-  
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300/80">Password</label>
-                <div className="relative">
-                  <input
-                    type="password"
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                  />
-                  <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-                    </svg>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="signup-last-name"
+                    className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+                  >
+                    Last Name
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <FiUser className="w-4 h-4 text-zinc-500" />
+                    </div>
+                    <input
+                      id="signup-last-name"
+                      type="text"
+                      autoComplete="family-name"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder="Doe"
+                      required
+                      disabled={loading}
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
+                    />
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300/80">Confirm Password</label>
+              {/* Email */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-email"
+                  className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+                >
+                  Email address
+                </label>
                 <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <FiMail className="w-4 h-4 text-zinc-500" />
+                  </div>
                   <input
-                    type="password"
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
-                    value={confirmPassword}
-                    onChange={e => setConfirmPassword(e.target.value)}
+                    id="signup-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                    disabled={loading}
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-password"
+                  className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <FiLock className="w-4 h-4 text-zinc-500" />
+                  </div>
+                  <input
+                    id="signup-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     required
+                    disabled={loading}
+                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
                   />
-                  <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-                    </svg>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <FiEyeOff className="w-4 h-4" />
+                    ) : (
+                      <FiEye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Confirm Password */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-confirm-password"
+                  className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <FiLock className="w-4 h-4 text-zinc-500" />
                   </div>
+                  <input
+                    id="signup-confirm-password"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    disabled={loading}
+                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                  >
+                    {showConfirmPassword ? (
+                      <FiEyeOff className="w-4 h-4" />
+                    ) : (
+                      <FiEye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Step 2: OTP Verification Input */
+            <div className="space-y-4 saas-fade-in">
+              <div className="flex items-center justify-between text-xs text-zinc-400 bg-zinc-950/60 border border-zinc-800/80 rounded-xl px-3.5 py-2.5">
+                <span className="truncate pr-2">
+                  Sent to <strong className="font-medium text-zinc-200">{email}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleEditDetails}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-medium shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  <FiArrowLeft className="w-3 h-3" />
+                  <span>Change</span>
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-otp"
+                  className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+                >
+                  One-Time Verification Code
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <FiShield className="w-4 h-4 text-zinc-500" />
+                  </div>
+                  <input
+                    id="signup-otp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    required
+                    autoFocus
+                    disabled={loading}
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-950/75 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-base tracking-widest text-zinc-100 placeholder-zinc-500 placeholder:tracking-normal placeholder:text-sm focus:outline-none transition-all disabled:opacity-50"
+                  />
                 </div>
               </div>
             </div>
-          </>
-        ) : (
-          <div className="space-y-4 mb-4">
-            <label className="text-sm font-medium text-gray-300/80">Enter OTP</label>
-            <input
-              type="text"
-              className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600/30 rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all"
-              value={otp}
-              onChange={e => setOtp(e.target.value)}
-              placeholder="Enter OTP"
-              required
-            />
-          </div>
-        )}
-  
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-medium rounded-lg transition-all duration-300 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-blue-500/50 flex items-center justify-center gap-2 shadow-lg hover:shadow-blue-500/20"
-        >
-          {loading ? (
-            <>
-              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {otpSent ? 'Validating OTP...' : 'Sending OTP...'}
-            </>
-          ) : (
-            <>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6z" />
-              </svg>
-              {otpSent ? 'Validate OTP' : 'Sign Up'}
-            </>
           )}
-        </button>
-  
-        <div className="mt-6 text-center text-sm text-gray-400">
+
+          {/* Submit CTA */}
+          <div className="pt-1">
+            <button
+              type="submit"
+              disabled={loading}
+              className="group w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium text-white bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 active:translate-y-[1px] shadow-[0_1px_2px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] hover:shadow-[0_4px_16px_rgba(99,102,241,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] ring-1 ring-inset ring-indigo-400/30 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+            >
+              {loading ? (
+                <>
+                  <FiLoader className="w-4 h-4 animate-spin" />
+                  <span>{otpSent ? 'Verifying code...' : 'Sending code...'}</span>
+                </>
+              ) : (
+                <>
+                  <span>{otpSent ? 'Verify & Create Account' : 'Continue'}</span>
+                  <FiArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+
+        {/* Footer Switch Link */}
+        <p className="mt-6 text-center text-sm text-zinc-400">
           Already have an account?{' '}
-          <a href="/login" className="text-blue-400 hover:text-blue-300 transition-colors font-medium">
-            Log in
-          </a>
-        </div>
-      </form>
+          <Link
+            to="/login"
+            className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
 
-export default Signup; 
+export default Signup;
