@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPastes, deletePaste } from '../redux/pasteSlice';
 import { toast } from 'react-hot-toast';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   FiEdit2,
   FiTrash2,
@@ -20,6 +22,42 @@ import {
   FiX,
   FiLoader
 } from 'react-icons/fi';
+
+const markdownComponents = {
+  h1: ({ children }) => <h1 className="text-lg font-semibold text-zinc-100 mt-3 mb-2">{children}</h1>,
+  h2: ({ children }) => <h2 className="text-base font-semibold text-zinc-100 mt-3 mb-2">{children}</h2>,
+  h3: ({ children }) => <h3 className="text-sm font-semibold text-zinc-100 mt-2 mb-1">{children}</h3>,
+  p: ({ children }) => <p className="my-2">{children}</p>,
+  ul: ({ children }) => <ul className="list-disc pl-5 my-2 space-y-1">{children}</ul>,
+  ol: ({ children }) => <ol className="list-decimal pl-5 my-2 space-y-1">{children}</ol>,
+  li: ({ children }) => <li className="pl-1">{children}</li>,
+  strong: ({ children }) => <strong className="font-semibold text-zinc-100">{children}</strong>,
+  blockquote: ({ children }) => <blockquote className="border-l-2 border-violet-500 pl-3 my-2 text-zinc-300">{children}</blockquote>,
+  code: ({ children }) => <code className="rounded bg-zinc-800 px-1 py-0.5 text-xs text-violet-200">{children}</code>,
+  pre: ({ children }) => <pre className="overflow-x-auto rounded-lg bg-zinc-950 p-3 my-3 text-xs">{children}</pre>,
+  table: ({ children }) => (
+    <div className="overflow-x-auto my-3">
+      <table className="w-full border-collapse text-left">{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => <thead className="bg-zinc-800">{children}</thead>,
+  tr: ({ children }) => <tr className="border-b border-zinc-700">{children}</tr>,
+  th: ({ children }) => <th className="px-2 py-1.5 font-semibold text-zinc-100">{children}</th>,
+  td: ({ children }) => <td className="px-2 py-1.5 align-top">{children}</td>,
+  a: ({ children, href }) => (
+    <a href={href} target="_blank" rel="noreferrer" className="text-violet-300 hover:text-violet-200 underline">
+      {children}
+    </a>
+  ),
+};
+
+const MarkdownContent = ({ children }) => (
+  <div className="text-sm leading-relaxed text-zinc-200">
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+      {children}
+    </ReactMarkdown>
+  </div>
+);
 
 const Paste = () => {
   const pastes = useSelector((state) => state.paste.pastes) || [];
@@ -433,9 +471,7 @@ const Paste = () => {
                             <span>Generating concise summary...</span>
                           </div>
                         ) : summaries[paste._id] ? (
-                          <p className="text-sm text-zinc-200 leading-relaxed">
-                            {summaries[paste._id]}
-                          </p>
+                          <MarkdownContent>{summaries[paste._id]}</MarkdownContent>
                         ) : null}
                       </div>
                     )}
@@ -474,7 +510,9 @@ const Paste = () => {
                                   : 'bg-zinc-900 border border-zinc-800 text-zinc-200 self-start'
                               }`}
                             >
-                              {msg.content}
+                              {msg.role === 'assistant'
+                                ? <MarkdownContent>{msg.content}</MarkdownContent>
+                                : msg.content}
                             </div>
                           ))}
 
