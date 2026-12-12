@@ -3,6 +3,8 @@ const router = express.Router();
 const axios = require('axios');
 require('dotenv').config();
 
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+
 router.post('/summarize', async (req, res) => {
   const { description } = req.body;
   if (!description) {
@@ -12,7 +14,7 @@ router.post('/summarize', async (req, res) => {
     const groqRes = await axios.post(
       'https://api.groq.com/openai/v1/chat/completions',
       {
-        model: 'llama-3.1-8b-instant', // or another model Groq supports
+        model: GROQ_MODEL,
         messages: [
           { role: 'system', content: 'You are a helpful assistant that summarizes notes.' },
           { role: 'user', content: `Summarize this note in 2-3 sentences:\n\n${description}` }
@@ -50,7 +52,7 @@ router.post('/chat', async (req, res) => {
     const groqRes = await axios.post(
       'https://api.groq.com/openai/v1/chat/completions',
       {
-        model: 'llama-3.1-8b-instant',
+        model: GROQ_MODEL,
         messages,
         max_tokens: 300,
         temperature: 0.7,
