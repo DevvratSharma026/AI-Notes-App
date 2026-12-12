@@ -1,8 +1,25 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPastes, deletePaste } from '../redux/pasteSlice';
 import { toast } from 'react-hot-toast';
-import { FiEdit, FiTrash2, FiCopy, FiShare2, FiSearch, FiChevronDown, FiZap, FiMessageCircle, FiSend } from 'react-icons/fi';
+import {
+  FiEdit2,
+  FiTrash2,
+  FiCopy,
+  FiShare2,
+  FiSearch,
+  FiChevronDown,
+  FiZap,
+  FiMessageSquare,
+  FiSend,
+  FiExternalLink,
+  FiPlus,
+  FiCalendar,
+  FiFileText,
+  FiX,
+  FiLoader
+} from 'react-icons/fi';
 
 const Paste = () => {
   const pastes = useSelector((state) => state.paste.pastes) || [];
@@ -26,8 +43,13 @@ const Paste = () => {
     dispatch(fetchPastes());
   }, [dispatch]);
 
+  // Search across both title and content
   const filteredPastes = pastes.filter((paste) => {
-    return paste.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const query = searchTerm.toLowerCase();
+    return (
+      paste.title?.toLowerCase().includes(query) ||
+      paste.description?.toLowerCase().includes(query)
+    );
   });
 
   const handleDelete = (pasteId) => {
@@ -42,14 +64,18 @@ const Paste = () => {
   };
 
   const handleShare = (paste) => {
+    const shareUrl = `${window.location.origin}/pastes/${paste._id}`;
     if (navigator.share) {
-      navigator.share({
-        title: paste.title,
-        text: paste.description,
-        url: window.location.href
-      }).catch(() => toast.error('Share cancelled'));
+      navigator
+        .share({
+          title: paste.title,
+          text: paste.description,
+          url: shareUrl
+        })
+        .catch(() => {});
     } else {
-      toast.error('Web Share API not supported');
+      navigator.clipboard.writeText(shareUrl);
+      toast.success('Note link copied to clipboard!');
     }
   };
 
@@ -60,7 +86,7 @@ const Paste = () => {
       return;
     }
     setOpenSummaryId(paste._id);
-    if (summaries[paste._id]) return; // Already summarized
+    if (summaries[paste._id]) return;
     setSummaryLoading(true);
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/ai/summarize`, {
@@ -100,7 +126,8 @@ const Paste = () => {
   const handleSendChat = async (paste) => {
     const noteId = paste._id;
     const question = (chatInput[noteId] || '').trim();
-    if (!question) return;
+    if (!question || chatLoading) return;
+
     setChatLoading(true);
     const history = chatHistories[noteId] || [];
     setChatHistories((prev) => ({
@@ -108,6 +135,7 @@ const Paste = () => {
       [noteId]: [...history, { role: 'user', content: question }]
     }));
     setChatInput((prev) => ({ ...prev, [noteId]: '' }));
+
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/ai/chat`, {
         method: 'POST',
@@ -115,7 +143,7 @@ const Paste = () => {
         body: JSON.stringify({
           description: paste.description,
           question,
-          history: history
+          history
         })
       });
       const data = await res.json();
@@ -135,143 +163,364 @@ const Paste = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4">
-      <h1 className="text-2xl font-bold text-gray-100 mb-6">Your Notes</h1>
-
-      {loading && <div className="text-gray-400 text-center py-4">Loading notes...</div>}
-      {error && <div className="text-red-400 text-center py-4">{error}</div>}
-
-      <div className="relative mb-6">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <FiSearch className="text-gray-400" />
-        </div>
-        <input
-          className="w-full pl-10 p-3 bg-gray-800 border border-gray-700 rounded-lg text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          type="search"
-          placeholder="Search notes..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
-
-      {filteredPastes.length === 0 ? (
-        <div className="text-center py-10 text-gray-400">
-          {searchTerm ? 'No matching notes found' : 'No notes available'}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredPastes.map((paste) => (
-            <div key={paste._id} className="glass-panel bg-gray-800 rounded-lg overflow-hidden border border-gray-700 shadow-lg transition-all duration-300">
-              <div className="p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-lg font-medium text-gray-100 break-all">{paste.title}</h3>
-                  <span className="text-xs text-gray-400 whitespace-nowrap ml-2">
-                    {new Date(paste.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <div className="bg-gray-900 rounded p-3 mb-3 max-h-40 overflow-y-auto">
-                  <pre className="text-left text-gray-300 text-sm font-mono whitespace-pre-wrap break-all">
-                    {paste.description.length > 200 
-                      ? `${paste.description.substring(0, 200)}...` 
-                      : paste.description}
-                  </pre>
-                </div>
-                <div className="flex flex-wrap gap-2 mb-2">
-                  <a
-                    href={`/?pasteId=${paste._id}`}
-                    className="flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-blue-600 hover:text-white hover:border-blue-600"
-                  >
-                    <FiEdit className="mr-1" /> Edit
-                  </a>
-                  <a
-                    href={`/pastes/${paste._id}`}
-                    className="flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-gray-700 hover:text-white hover:border-gray-700"
-                  >
-                    View Full
-                  </a>
-                  <button
-                    onClick={() => handleDelete(paste._id)}
-                    className="flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-red-600 hover:text-white hover:border-red-600"
-                  >
-                    <FiTrash2 className="mr-1" /> Delete
-                  </button>
-                  <button
-                    onClick={() => handleCopy(paste.description)}
-                    className="flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-gray-700 hover:text-white hover:border-gray-700"
-                  >
-                    <FiCopy className="mr-1" /> Copy
-                  </button>
-                  <button
-                    onClick={() => handleShare(paste)}
-                    className="flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-gray-700 hover:text-white hover:border-gray-700"
-                  >
-                    <FiShare2 className="mr-1" /> Share
-                  </button>
-                  <button
-                    onClick={() => handleSummarize(paste)}
-                    className={`flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-gradient-to-r hover:from-blue-500 hover:to-cyan-500 hover:text-white hover:border-blue-500 ${openSummaryId === paste._id ? 'ring-2 ring-cyan-400' : ''}`}
-                  >
-                    <FiZap className="mr-1" /> Summarize
-                    <FiChevronDown className={`ml-1 transition-transform ${openSummaryId === paste._id ? 'rotate-180' : ''}`} />
-                  </button>
-                  <button
-                    onClick={() => handleAskAI(paste)}
-                    className={`flex items-center px-3 py-1 border border-gray-600 rounded text-gray-300 text-sm transition-all duration-200 hover:bg-gradient-to-r hover:from-cyan-500 hover:to-blue-500 hover:text-white hover:border-cyan-500 ${openChatId === paste._id ? 'ring-2 ring-blue-400' : ''}`}
-                  >
-                    <FiMessageCircle className="mr-1" /> Ask AI
-                    <FiChevronDown className={`ml-1 transition-transform ${openChatId === paste._id ? 'rotate-180' : ''}`} />
-                  </button>
-                </div>
-                {/* AI Summary Dropdown */}
-                {openSummaryId === paste._id && (
-                  <div className="glass-panel bg-gray-900/80 border border-cyan-400/30 rounded-lg p-4 mt-2 animate-fade-in">
-                    {summaryLoading && !summaries[paste._id] ? (
-                      <div className="text-cyan-300 flex items-center gap-2"><FiZap className="animate-pulse" /> Summarizing...</div>
-                    ) : summaries[paste._id] ? (
-                      <div>
-                        <div className="text-cyan-300 font-semibold mb-1">AI Summary:</div>
-                        <div className="text-gray-100 text-base leading-relaxed">{summaries[paste._id]}</div>
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-                {/* AI Chat Dropdown */}
-                {openChatId === paste._id && (
-                  <div className="glass-panel bg-gray-900/80 border border-blue-400/30 rounded-lg p-4 mt-2 animate-fade-in">
-                    <div className="text-blue-300 font-semibold mb-2 flex items-center gap-2"><FiMessageCircle /> AI Chat</div>
-                    <div className="max-h-56 overflow-y-auto space-y-3 mb-3 pr-1">
-                      <div className="text-xs text-gray-400 mb-2">Note context: <span className="text-gray-300">{paste.description.slice(0, 120)}{paste.description.length > 120 ? '...' : ''}</span></div>
-                      {(chatHistories[paste._id] || []).map((msg, idx) => (
-                        <div key={idx} className={`rounded-lg px-3 py-2 ${msg.role === 'user' ? 'bg-blue-800/40 text-blue-100 self-end ml-auto' : 'bg-gray-800/60 text-gray-100 self-start mr-auto'}`}>{msg.content}</div>
-                      ))}
-                      {chatLoading && <div className="text-blue-300 flex items-center gap-2"><FiSend className="animate-pulse" /> AI is typing...</div>}
-                    </div>
-                    <form className="flex gap-2 mt-2" onSubmit={e => { e.preventDefault(); handleSendChat(paste); }}>
-                      <input
-                        className="flex-1 text-base p-3 rounded-lg"
-                        type="text"
-                        placeholder="Ask anything about this note..."
-                        value={chatInput[paste._id] || ''}
-                        onChange={e => handleChatInputChange(paste._id, e.target.value)}
-                        disabled={chatLoading}
-                        autoFocus={openChatId === paste._id}
-                      />
-                      <button
-                        type="submit"
-                        className="border-1 rounded-lg px-5 py-2 text-base font-semibold flex items-center gap-1"
-                        disabled={chatLoading || !(chatInput[paste._id] || '').trim()}
-                      >
-                        <FiSend />
-                        Send
-                      </button>
-                    </form>
-                  </div>
-                )}
-              </div>
+    <div className="min-h-[calc(100vh-5rem)] w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 saas-fade-in">
+      <div className="max-w-4xl mx-auto">
+        
+        {/* Top Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+                Workspace Notes
+              </h1>
+              <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700/80">
+                {pastes.length}
+              </span>
             </div>
-          ))}
+            <p className="text-sm text-zinc-400 mt-1">
+              Search, manage, and analyze your saved snippets with AI.
+            </p>
+          </div>
+
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 shadow-[0_1px_2px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] ring-1 ring-inset ring-indigo-400/30 transition-all self-start sm:self-auto"
+          >
+            <FiPlus className="w-4 h-4" />
+            <span>New Note</span>
+          </Link>
         </div>
-      )}
+
+        {/* SaaS Search Bar */}
+        <div className="relative mb-6">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <FiSearch className="w-4 h-4 text-zinc-500" />
+          </div>
+          <input
+            type="text"
+            placeholder="Search notes by title or content..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-10 py-2.5 bg-zinc-900/80 border border-zinc-800 hover:border-zinc-700 focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-all"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear search"
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 cursor-pointer"
+            >
+              <FiX className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-sm text-center">
+            {error}
+          </div>
+        )}
+
+        {/* Loading Skeletons */}
+        {loading && pastes.length === 0 ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="saas-card rounded-2xl p-5 animate-pulse space-y-3"
+              >
+                <div className="flex justify-between">
+                  <div className="h-5 w-1/3 bg-zinc-800 rounded" />
+                  <div className="h-4 w-20 bg-zinc-800 rounded" />
+                </div>
+                <div className="h-20 w-full bg-zinc-950/70 rounded-xl" />
+                <div className="flex gap-2 pt-1">
+                  <div className="h-8 w-24 bg-zinc-800 rounded-lg" />
+                  <div className="h-8 w-24 bg-zinc-800 rounded-lg" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredPastes.length === 0 ? (
+          /* Clean Empty State */
+          <div className="saas-card rounded-2xl p-10 sm:p-14 text-center">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-zinc-800/80 border border-zinc-700/60 text-zinc-400 mb-4">
+              <FiFileText className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-medium text-zinc-200">
+              {searchTerm ? 'No matching notes found' : 'No notes yet'}
+            </h3>
+            <p className="text-sm text-zinc-500 mt-1 max-w-sm mx-auto">
+              {searchTerm
+                ? `We couldn't find any notes matching "${searchTerm}". Try a different keyword.`
+                : 'Create your first code snippet or markdown note to start building your workspace.'}
+            </p>
+            {searchTerm ? (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors cursor-pointer"
+              >
+                Clear Search
+              </button>
+            ) : (
+              <Link
+                to="/"
+                className="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 transition-colors"
+              >
+                <FiPlus className="w-4 h-4" /> Create First Note
+              </Link>
+            )}
+          </div>
+        ) : (
+          /* Notes Feed */
+          <div className="space-y-4">
+            {filteredPastes.map((paste) => {
+              const isSummaryOpen = openSummaryId === paste._id;
+              const isChatOpen = openChatId === paste._id;
+
+              return (
+                <article
+                  key={paste._id}
+                  className="saas-card rounded-2xl overflow-hidden transition-all duration-200 hover:border-zinc-700/90"
+                >
+                  <div className="p-4 sm:p-5">
+                    {/* Card Header: Title & Date */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                      <Link
+                        to={`/pastes/${paste._id}`}
+                        className="text-base sm:text-lg font-semibold text-zinc-100 hover:text-indigo-400 transition-colors line-clamp-1"
+                      >
+                        {paste.title}
+                      </Link>
+                      <div className="flex items-center gap-1.5 text-xs text-zinc-500 shrink-0">
+                        <FiCalendar className="w-3.5 h-3.5" />
+                        <time dateTime={paste.createdAt}>
+                          {new Date(paste.createdAt).toLocaleDateString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })}
+                        </time>
+                      </div>
+                    </div>
+
+                    {/* Code / Content Preview */}
+                    <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-3.5 mb-4 max-h-36 overflow-y-auto">
+                      <pre
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                        className="text-left text-zinc-300 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words"
+                      >
+                        {paste.description.length > 260
+                          ? `${paste.description.substring(0, 260)}...`
+                          : paste.description}
+                      </pre>
+                    </div>
+
+                    {/* Action Toolbar: AI Actions on Left, Note Controls on Right */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      {/* AI Feature Pills */}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSummarize(paste)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                            isSummaryOpen
+                              ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                              : 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20 hover:bg-indigo-500/20 hover:border-indigo-500/35'
+                          }`}
+                        >
+                          <FiZap className="w-3.5 h-3.5" />
+                          <span>Summarize</span>
+                          <FiChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                              isSummaryOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleAskAI(paste)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                            isChatOpen
+                              ? 'bg-violet-500/20 text-violet-300 border-violet-500/40'
+                              : 'bg-violet-500/10 text-violet-300 border-violet-500/20 hover:bg-violet-500/20 hover:border-violet-500/35'
+                          }`}
+                        >
+                          <FiMessageSquare className="w-3.5 h-3.5" />
+                          <span>Ask AI</span>
+                          <FiChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                              isChatOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {/* Standard CRUD / Share Actions */}
+                      <div className="flex items-center gap-1 sm:gap-1.5">
+                        <Link
+                          to={`/pastes/${paste._id}`}
+                          title="View full note"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 border border-transparent hover:border-zinc-700/80 transition-colors"
+                        >
+                          <FiExternalLink className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">View</span>
+                        </Link>
+
+                        <Link
+                          to={`/?pasteId=${paste._id}`}
+                          title="Edit note"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 border border-transparent hover:border-zinc-700/80 transition-colors"
+                        >
+                          <FiEdit2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Edit</span>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(paste.description)}
+                          title="Copy content"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 border border-transparent hover:border-zinc-700/80 transition-colors cursor-pointer"
+                        >
+                          <FiCopy className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Copy</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleShare(paste)}
+                          title="Share note"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 border border-transparent hover:border-zinc-700/80 transition-colors cursor-pointer"
+                        >
+                          <FiShare2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Share</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(paste._id)}
+                          title="Delete note"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-colors cursor-pointer"
+                        >
+                          <FiTrash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* AI Summary Drawer */}
+                    {isSummaryOpen && (
+                      <div className="mt-4 rounded-xl bg-indigo-950/20 border border-indigo-500/25 p-4 saas-fade-in">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+                            <FiZap className="w-3.5 h-3.5" />
+                            <span>AI Summary</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setOpenSummaryId(null)}
+                            className="text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                          >
+                            <FiX className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {summaryLoading && !summaries[paste._id] ? (
+                          <div className="flex items-center gap-2 text-sm text-indigo-300/80 py-1">
+                            <FiLoader className="w-4 h-4 animate-spin" />
+                            <span>Generating concise summary...</span>
+                          </div>
+                        ) : summaries[paste._id] ? (
+                          <p className="text-sm text-zinc-200 leading-relaxed">
+                            {summaries[paste._id]}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+
+                    {/* AI Chat Drawer */}
+                    {isChatOpen && (
+                      <div className="mt-4 rounded-xl bg-zinc-950/70 border border-violet-500/25 p-4 saas-fade-in">
+                        <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-zinc-800/80">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-violet-300">
+                            <FiMessageSquare className="w-3.5 h-3.5" />
+                            <span>Ask AI about this note</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setOpenChatId(null)}
+                            className="text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                          >
+                            <FiX className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* Chat Messages Stream */}
+                        <div className="max-h-60 overflow-y-auto space-y-2.5 mb-3 pr-1 flex flex-col">
+                          {(chatHistories[paste._id] || []).length === 0 && (
+                            <p className="text-xs text-zinc-500 py-2">
+                              Ask a question, request an explanation, or extract action items from this note.
+                            </p>
+                          )}
+
+                          {(chatHistories[paste._id] || []).map((msg, idx) => (
+                            <div
+                              key={idx}
+                              className={`max-w-[85%] rounded-xl px-3.5 py-2 text-sm leading-relaxed ${
+                                msg.role === 'user'
+                                  ? 'bg-indigo-600 text-white self-end'
+                                  : 'bg-zinc-900 border border-zinc-800 text-zinc-200 self-start'
+                              }`}
+                            >
+                              {msg.content}
+                            </div>
+                          ))}
+
+                          {chatLoading && (
+                            <div className="self-start inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-violet-300">
+                              <FiLoader className="w-3.5 h-3.5 animate-spin" />
+                              <span>Thinking...</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Chat Input Form */}
+                        <form
+                          className="flex items-center gap-2"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleSendChat(paste);
+                          }}
+                        >
+                          <input
+                            type="text"
+                            placeholder="Ask a follow-up question..."
+                            value={chatInput[paste._id] || ''}
+                            onChange={(e) => handleChatInputChange(paste._id, e.target.value)}
+                            disabled={chatLoading}
+                            autoFocus
+                            className="flex-1 px-3.5 py-2 bg-zinc-900 border border-zinc-800 focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none disabled:opacity-50"
+                          />
+                          <button
+                            type="submit"
+                            disabled={chatLoading || !(chatInput[paste._id] || '').trim()}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-white bg-violet-600 hover:bg-violet-500 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                          >
+                            <FiSend className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Send</span>
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
